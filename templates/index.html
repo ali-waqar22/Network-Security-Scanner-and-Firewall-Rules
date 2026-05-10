@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Network Security Scanner & Firewall Visualizer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── HEADER ──────────────────────────────────────────────────── -->
+  <header>
+    <div class="header-icon">🔐</div>
+    <h1>Network Security Scanner</h1>
+    <p>Scan ports · Detect services · Simulate firewall rules</p>
+    <div class="badge-row">
+      <span class="badge">TCP Scan</span>
+      <span class="badge">UDP Scan</span>
+      <span class="badge">SYN Stealth</span>
+      <span class="badge">Firewall Simulator</span>
+    </div>
+  </header>
+
+  <!-- ── TAB NAVIGATION ──────────────────────────────────────────── -->
+  <nav class="tabs">
+    <button class="tab active" onclick="showTab('scanTab', this)">🔍 Port Scanner</button>
+    <button class="tab"        onclick="showTab('firewallTab', this)">🛡️ Firewall Rules</button>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- TAB 1 — PORT SCANNER                                          -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <div id="scanTab" class="tab-content active">
+    <div class="panel">
+      <h2>🔍 Port Scanner</h2>
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Target IP / Hostname <span class="req">*</span></label>
+          <input type="text" id="target"
+                 placeholder="e.g. 192.168.1.1  or  scanme.nmap.org">
+        </div>
+
+        <div class="form-group">
+          <label>Scan Type</label>
+          <select id="scanType">
+            <option value="tcp">Full TCP Connect (no root needed)</option>
+            <option value="syn">TCP SYN Stealth (requires root)</option>
+            <option value="udp">UDP Scan (requires root)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Port Range</label>
+          <input type="text" id="portRange" value="1-1024"
+                 placeholder="e.g. 1-65535  or  22,80,443">
+        </div>
+
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-scan" onclick="startScan()">▶ Start Scan</button>
+        <button class="btn btn-clear-results" onclick="clearResults()">✕ Clear Results</button>
+      </div>
+
+      <!-- Status bar -->
+      <div id="scanStatus" class="status-bar"></div>
+
+      <!-- Scan stats -->
+      <div id="scanStats" class="stats-row" style="display:none">
+        <div class="stat-card">
+          <span class="stat-val" id="statTotal">0</span>
+          <span class="stat-lbl">Total Ports</span>
+        </div>
+        <div class="stat-card open">
+          <span class="stat-val" id="statOpen">0</span>
+          <span class="stat-lbl">Open</span>
+        </div>
+        <div class="stat-card closed">
+          <span class="stat-val" id="statClosed">0</span>
+          <span class="stat-lbl">Closed / Filtered</span>
+        </div>
+      </div>
+
+      <!-- Results table -->
+      <div id="resultsSection" style="display:none">
+        <div class="table-header-row">
+          <h3>Scan Results</h3>
+          <button class="btn btn-export" onclick="exportCSV()">💾 Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table id="resultsTable">
+            <thead>
+              <tr>
+                <th>IP Address</th>
+                <th>Port</th>
+                <th>Protocol</th>
+                <th>State</th>
+                <th>Service</th>
+                <th>Product / Version</th>
+              </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- TAB 2 — FIREWALL RULES                                        -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <div id="firewallTab" class="tab-content">
+    <div class="panel">
+      <h2>🛡️ Firewall Rule Manager</h2>
+
+      <!-- Add Rule Form -->
+      <h3>Add New Rule</h3>
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Priority <small>(1 = highest)</small></label>
+          <input type="number" id="fwPriority" value="1" min="1" max="999">
+        </div>
+
+        <div class="form-group">
+          <label>Action</label>
+          <select id="fwAction">
+            <option value="deny">🚫 DENY</option>
+            <option value="allow">✅ ALLOW</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Protocol</label>
+          <select id="fwProto">
+            <option value="any">Any</option>
+            <option value="tcp">TCP</option>
+            <option value="udp">UDP</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Source IP</label>
+          <input type="text" id="fwSrcIp"
+                 placeholder="any  or  192.168.1.5">
+        </div>
+
+        <div class="form-group">
+          <label>Destination Port</label>
+          <input type="text" id="fwDstPort"
+                 placeholder="any  or  80">
+        </div>
+
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-add"   onclick="addRule()">+ Add Rule</button>
+        <button class="btn btn-trash" onclick="clearRules()">🗑️ Clear All Rules</button>
+      </div>
+
+      <!-- Active Rules Table -->
+      <h3>Active Rules <span id="ruleCount" class="rule-count">0 rules</span></h3>
+      <div class="table-wrap">
+        <table id="rulesTable">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Action</th>
+              <th>Protocol</th>
+              <th>Source IP</th>
+              <th>Dest Port</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody id="rulesBody">
+            <tr id="noRulesRow">
+              <td colspan="6" class="empty-msg">No rules yet. Add a rule above.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── PACKET SIMULATOR ───────────────────────────────────── -->
+      <div class="divider"></div>
+      <h3>Simulate a Packet Through the Firewall</h3>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Source IP</label>
+          <input type="text" id="simIp" placeholder="e.g. 192.168.1.5  or  any">
+        </div>
+        <div class="form-group">
+          <label>Destination Port</label>
+          <input type="text" id="simPort" placeholder="e.g. 80">
+        </div>
+        <div class="form-group">
+          <label>Protocol</label>
+          <select id="simProto">
+            <option value="tcp">TCP</option>
+            <option value="udp">UDP</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-sim" onclick="simulatePacket()">▶ Simulate Packet</button>
+
+      <!-- Simulation result -->
+      <div id="simResult" class="sim-result" style="display:none"></div>
+
+      <!-- ── TRAFFIC FLOW DIAGRAM ───────────────────────────────── -->
+      <h3>Traffic Flow Diagram</h3>
+      <div class="canvas-wrap">
+        <canvas id="flowCanvas" width="640" height="150"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div> <!-- /.app -->
+
+<script src="/static/app.js"></script>
+</body>
+</html>
