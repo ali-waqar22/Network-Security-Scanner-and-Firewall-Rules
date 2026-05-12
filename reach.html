@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reachability Test</title>
+    <!-- Load React and ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Load Babel for JSX compiling in browser -->
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            max-width: 400px;
+        }
+        .success {
+            color: #3fb950;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        .info {
+            color: #8b949e;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .loader {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(63, 185, 80, 0.3);
+            border-radius: 50%;
+            border-top-color: #3fb950;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 1rem;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const ReachabilityApp = () => {
+            const [status, setStatus] = React.useState('Checking connection...');
+
+            React.useEffect(() => {
+                // Simulate some dynamic check, but basically if we load this script, we're reachable!
+                const timer = setTimeout(() => {
+                    setStatus('✅ The port is working and reachable!');
+                }, 1000);
+                return () => clearTimeout(timer);
+            }, []);
+
+            return (
+                <div className="card">
+                    {status === 'Checking connection...' ? (
+                        <div className="loader"></div>
+                    ) : (
+                        <div className="success">{status}</div>
+                    )}
+                    <p className="info">
+                        This is a React component running on a specific port. 
+                        If you add a firewall rule to block this port, trying to refresh or open this page in a new tab will fail.
+                        Once the rule is removed, access will be restored.
+                    </p>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ReachabilityApp />);
+    </script>
+</body>
+</html>

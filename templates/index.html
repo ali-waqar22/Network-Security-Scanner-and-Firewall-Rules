@@ -20,6 +20,7 @@
       <span class="badge">UDP Scan</span>
       <span class="badge">SYN Stealth</span>
       <span class="badge">Firewall Simulator</span>
+      <a href="http://{{ local_ip }}:8080" target="_blank" class="badge" style="background-color: #3fb950; color: white; text-decoration: none;">🌐 Reachability Test Page (Port 8080)</a>
     </div>
   </header>
 
@@ -161,6 +162,11 @@
         <button class="btn btn-add"   onclick="addRule()">+ Add Rule</button>
         <button class="btn btn-trash" onclick="clearRules()">🗑️ Clear All Rules</button>
       </div>
+      
+      <p style="margin-top: 10px; font-size: 14px; color: #8b949e;">
+        <em>💡 <strong>Tip:</strong> Rules added here are also applied to the Windows OS Firewall. 
+        Try blocking port <strong>8080</strong> and then open the <a href="http://{{ local_ip }}:8080" target="_blank" style="color:#58a6ff;">Reachability Test Page</a> in a new tab!</em>
+      </p>
 
       <!-- Active Rules Table -->
       <h3>Active Rules <span id="ruleCount" class="rule-count">0 rules</span></h3>

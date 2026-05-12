@@ -2,6 +2,42 @@ from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 from scanner import run_scan
 from firewall import FirewallRule, apply_rules
+import subprocess
+import atexit
+
+os_firewall_rules = []
+
+def cleanup_os_firewall_rules():
+    """Removes all OS-level firewall rules added by this tool."""
+    for rule_name in os_firewall_rules:
+        subprocess.run(f'netsh advfirewall firewall delete rule name="{rule_name}"', shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os_firewall_rules.clear()
+
+atexit.register(cleanup_os_firewall_rules)
+
+def add_os_rule(action, protocol, src_ip, dst_port, rule_id):
+    """Adds OS-level firewall rules to block IPs or Ports."""
+    if action.lower() != 'deny':
+        return
+    
+    rule_base_name = f"NetScanBlock_{rule_id}"
+    
+    def run_cmd(cmd):
+        result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        if result.returncode != 0:
+            error_msg = result.stderr.strip() or result.stdout.strip()
+            raise Exception(f"OS Firewall Error: {error_msg}. Make sure you run VS Code / terminal as Administrator!")
+
+    if src_ip != 'any':
+        run_cmd(f'netsh advfirewall firewall add rule name="{rule_base_name}_ip_in" dir=in action=block remoteip={src_ip}')
+        run_cmd(f'netsh advfirewall firewall add rule name="{rule_base_name}_ip_out" dir=out action=block remoteip={src_ip}')
+        os_firewall_rules.extend([f"{rule_base_name}_ip_in", f"{rule_base_name}_ip_out"])
+
+    if dst_port != 'any':
+        proto = protocol.upper() if protocol != 'any' else 'TCP'
+        run_cmd(f'netsh advfirewall firewall add rule name="{rule_base_name}_port_in" dir=in action=block protocol={proto} localport={dst_port}')
+        run_cmd(f'netsh advfirewall firewall add rule name="{rule_base_name}_port_out" dir=out action=block protocol={proto} remoteport={dst_port}')
+        os_firewall_rules.extend([f"{rule_base_name}_port_in", f"{rule_base_name}_port_out"])
 
 app = Flask(__name__)
 CORS(app)  # Allow cross-origin requests from the frontend
@@ -11,9 +47,20 @@ firewall_rules = []
 
 
 # ── Serve Frontend ────────────────────────────────────────────────────────
+import socket
+def get_local_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', local_ip=get_local_ip())
 
 
 # ── Port Scan Endpoint ────────────────────────────────────────────────────
@@ -59,7 +106,13 @@ def add_rule():
             src_ip   = data.get('src_ip',   'any'),
             dst_port = data.get('dst_port', 'any')
         )
+        
+        # Apply the rule at the OS level
+        add_os_rule(rule.action, rule.protocol, rule.src_ip, rule.dst_port, id(rule))
+        
+        # Only add to in-memory list if OS rule succeeded
         firewall_rules.append(rule)
+        
         return jsonify({
             'message'    : 'Rule added successfully.',
             'total_rules': len(firewall_rules),
@@ -80,6 +133,7 @@ def list_rules():
 def clear_rules():
     """POST /api/firewall/clear — removes all firewall rules."""
     firewall_rules.clear()
+    cleanup_os_firewall_rules()
     return jsonify({'message': 'All firewall rules cleared.'})
 
 
